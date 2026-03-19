@@ -17,9 +17,20 @@ spec:
           image: ghcr.io/sunbird-rc/sunbird-rc-identity-service:v2.0.0
           ports:
             - containerPort: 3332
+
+          # Load ConfigMap env variables
           envFrom:
             - configMapRef:
                 name: identity-config
+
+          # Add VAULT_TOKEN from Secret
+          env:
+            - name: VAULT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: vault-secret
+                  key: VAULT_TOKEN
+
           livenessProbe:
             exec:
               command:
