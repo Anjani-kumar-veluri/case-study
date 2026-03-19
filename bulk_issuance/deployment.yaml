@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bulk-issuance
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bulk-issuance
+  template:
+    metadata:
+      labels:
+        app: bulk-issuance
+    spec:
+      initContainers:
+        - name: wait-for-db
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for PostgreSQL..."
+              until nc -z db 5432; do
+                echo "DB not ready..."
+                sleep 5
+              done
+              echo "DB is ready!"
+
+        - name: wait-for-keycloak
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for Keycloak..."
+              until nc -z keycloak 8080; do
+                echo "Keycloak not ready..."
+                sleep 5
+              done
+              echo "Keycloak is ready!"
+      containers:
+        - name: bulk-issuance
+          image: ghcr.io/sunbird-rc/sunbird-rc-bulk-issuance
+
+          ports:
+            - containerPort: 5665
+
+          envFrom:
+            - configMapRef:
+                name: bulk-config

@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metrics
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: metrics
+  template:
+    metadata:
+      labels:
+        app: metrics
+    spec:
+      initContainers:
+        - name: wait-for-kafka
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for Kafka..."
+              until nc -z service-kafka 9092; do
+                echo "Kafka not ready..."
+                sleep 5
+              done
+
+        - name: wait-for-registry
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for Registry..."
+              until nc -z registry 8081; do
+                echo "Registry not ready..."
+                sleep 5
+              done
+      containers:
+        - name: metrics
+          image: ghcr.io/sunbird-rc/sunbird-rc-metrics:latest
+          ports:
+            - containerPort: 8070
+          envFrom:
+            - configMapRef:
+                name: metrics-config

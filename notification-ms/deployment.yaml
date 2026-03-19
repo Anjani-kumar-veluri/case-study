@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-ms
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification-ms
+  template:
+    metadata:
+      labels:
+        app: notification-ms
+    spec:
+      initContainers:
+        - name: wait-for-kafka
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for Kafka..."
+              until nc -z service-kafka 9092; do
+                echo "Kafka not ready, sleeping..."
+                sleep 5
+              done
+              echo "Kafka is ready!"
+      containers:
+        - name: notification-ms
+          image: ghcr.io/sunbird-rc/sunbird-rc-notification-service:latest
+          ports:
+            - containerPort: 8765
+          envFrom:
+            - configMapRef:
+                name: notification-config
+          readinessProbe:
+            httpGet:
+              path: /notification-service/v1/health
+              port: 8765
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /notification-service/v1/health
+              port: 8765
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10

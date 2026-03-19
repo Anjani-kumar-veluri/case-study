@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: registry
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: registry
+  template:
+    metadata:
+      labels:
+        app: registry
+    spec:
+      initContainers:
+      - name: wait-for-db-keycloak
+        image: busybox:1.36
+        command:
+          - sh
+          - -c
+          - |
+            echo "Waiting for PostgreSQL and Keycloak..."
+            until nc -z db 5432; do
+              echo "Postgres unavailable - sleeping 5s"
+              sleep 5
+            done
+            until nc -z keycloak 8080; do
+              echo "Keycloak unavailable - sleeping 5s"
+              sleep 5
+            done
+            echo "All dependencies are up"
+      containers:
+      - name: registry
+        image: ghcr.io/sunbird-rc/sunbird-rc-core:v2.0.0
+        ports:
+          - containerPort: 8081
+        envFrom:
+          - configMapRef:
+              name: registry-config
+          - secretRef:
+              name: registry-secret
+        volumeMounts:
+          - name: schemas
+            mountPath: /home/sunbirdrc/config/public/_schemas
+          - name: views
+            mountPath: /home/sunbirdrc/config/views
+        readinessProbe:
+          exec:
+            command:
+              - sh
+              - -c
+              - wget -nv -t1 --spider http://localhost:8081/health || exit 1
+          initialDelaySeconds: 10
+          periodSeconds: 15
+          timeoutSeconds: 10
+          failureThreshold: 10
+
+        livenessProbe:
+          exec:
+            command:
+              - sh
+              - -c
+              - wget -nv -t1 --spider http://localhost:8081/health || exit 1
+          initialDelaySeconds: 30
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 10
+          
+      volumes:
+        - name: schemas
+          persistentVolumeClaim:
+            claimName: registry-schemas-pvc
+        - name: views
+          persistentVolumeClaim:
+            claimName: registry-views-pvc

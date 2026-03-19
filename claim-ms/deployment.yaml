@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: claim-ms
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: claim-ms
+  template:
+    metadata:
+      labels:
+        app: claim-ms
+    spec:
+      initContainers:
+        - name: wait-for-dependencies
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for PostgreSQL..."
+              until nc -z db 5432; do
+                echo "Postgres not ready, sleeping..."
+                sleep 5
+              done
+
+              echo "Waiting for Registry..."
+              until nc -z registry 8081; do
+                echo "Registry not ready, sleeping..."
+                sleep 5
+              done
+
+              echo "All dependencies are ready!"
+      containers:
+        - name: claim-ms
+          image: ghcr.io/sunbird-rc/sunbird-rc-claim-ms:v2.0.0
+          ports:
+            - containerPort: 8082
+          envFrom:
+            - configMapRef:
+                name: claim-ms-config
+            - secretRef:
+                name: claim-ms-secret
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - wget -nv -t1 --spider http://localhost:8082/health || exit 1
+            initialDelaySeconds: 25
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - wget -nv -t1 --spider http://localhost:8082/health || exit 1
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3

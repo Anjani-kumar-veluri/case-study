@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: claim-ms-config
+data:
+  connectionInfo_uri: jdbc:postgresql://db:5432/registry
+  sunbirdrc_url: http://registry:8081

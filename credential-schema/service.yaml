@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: credential-schema
+spec:
+  selector:
+    app: credential-schema
+  ports:
+    - protocol: TCP
+      port: 3333
+      targetPort: 3333
+  type: ClusterIP

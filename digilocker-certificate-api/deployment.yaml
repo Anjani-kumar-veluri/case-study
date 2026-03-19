@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: digilocker-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: digilocker-api
+  template:
+    metadata:
+      labels:
+        app: digilocker-api
+    spec:
+      containers:
+        - name: digilocker-api
+          image: ghcr.io/sunbird-rc/sunbird-rc-digilocker-certificate-api
+          
+          ports:
+            - containerPort: 8087
+
+          envFrom:
+            - configMapRef:
+                name: digilocker-config
+            - secretRef:
+                name: digilocker-secret
+
+          volumeMounts:
+            - name: config-volume
+              mountPath: /go/config/
+
+      volumes:
+        - name: config-volume
+          persistentVolumeClaim:
+            claimName: digilocker-pvc

@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: credential-schema-config
+data:
+  DATABASE_URL: "postgres://postgres:postgres@db:5432/registry"
+  IDENTITY_BASE_URL: "http://identity-service:3332"
+  JWKS_URI: ""
+  ENABLE_AUTH: "false"

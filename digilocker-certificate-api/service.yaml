@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: digilocker-api
+spec:
+  selector:
+    app: digilocker-api
+  ports:
+    - port: 8087
+      targetPort: 8087
+  type: ClusterIP

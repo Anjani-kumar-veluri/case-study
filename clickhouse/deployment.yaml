@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clickhouse
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: clickhouse
+  template:
+    metadata:
+      labels:
+        app: clickhouse
+    spec:
+      containers:
+        - name: clickhouse
+          image: clickhouse/clickhouse-server:23.4.2.11-alpine
+
+          ports:
+            - containerPort: 9000   
+            - containerPort: 8123   
+
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 5

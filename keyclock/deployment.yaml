@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: keycloak
+  template:
+    metadata:
+      labels:
+        app: keycloak
+    spec:
+      initContainers:
+      - name: wait-for-db
+        image: busybox:1.36
+        command:
+          - sh
+          - -c
+          - |
+            echo "Waiting for PostgreSQL..."
+            until nc -z db 5432; do
+              echo "Postgres is unavailable - sleeping"
+              sleep 5
+            done
+            echo "Postgres is up - continuing"
+      containers:
+      - name: keycloak
+        image: ghcr.io/sunbird-rc/sunbird-rc-keycloak:latest
+        ports:
+        - containerPort: 8080
+        - containerPort: 9990
+        envFrom:
+        - configMapRef:
+            name: keycloak-config
+        - secretRef:
+            name: keycloak-secret
+        volumeMounts:
+        - name: keycloak
+          mountPath: /opt/jboss/keycloak/imports
+        readinessProbe:
+          exec:
+            command:
+              - sh
+              - -c
+              - curl -f http://localhost:9990/ || exit 1
+          initialDelaySeconds: 60 
+          periodSeconds: 10         
+          timeoutSeconds: 5         
+          failureThreshold: 3      
+
+        livenessProbe:
+          exec:
+            command:
+              - sh
+              - -c
+              - curl -f http://localhost:9990/ || exit 1
+          initialDelaySeconds: 60
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3 
+      volumes:
+        - name: keycloak
+          configMap:
+            name: keycloak-config2
+
