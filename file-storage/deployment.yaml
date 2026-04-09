@@ -1,53 +1,65 @@
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: file-storage
 spec:
+  serviceName: file-storage 
   replicas: 1
   selector:
     matchLabels:
       app: file-storage
+
   template:
     metadata:
       labels:
         app: file-storage
     spec:
       containers:
-      - name: minio
-        image: quay.io/minio/minio
-        args:
-          - server
-          - --address
-          - "0.0.0.0:9000"
-          - --console-address
-          - "0.0.0.0:9001"
-          - /data
-        ports:
-        - containerPort: 9000
-        - containerPort: 9001
-        envFrom:
-          - secretRef:
-              name: minio-secret
-        volumeMounts:
-        - name: minio-data
-          mountPath: /data
-        livenessProbe:
-          httpGet:
-            path: /minio/health/live
-            port: 9000
-          initialDelaySeconds: 30
-          periodSeconds: 30
-          timeoutSeconds: 20
-          failureThreshold: 10
-        readinessProbe:
-          httpGet:
-            path: /minio/health/live
-            port: 9000
-          initialDelaySeconds: 30
-          periodSeconds: 30
-          timeoutSeconds: 20
-          failureThreshold: 10
-      volumes:
-      - name: minio-data
-        persistentVolumeClaim:
-          claimName: minio-pvc
+        - name: minio
+          image: quay.io/minio/minio
+          args:
+            - server
+            - --address
+            - "0.0.0.0:9000"
+            - --console-address
+            - "0.0.0.0:9001"
+            - /data
+
+          ports:
+            - containerPort: 9000
+            - containerPort: 9001
+
+          envFrom:
+            - secretRef:
+                name: minio-secret
+
+          volumeMounts:
+            - name: minio
+              mountPath: /data
+
+          livenessProbe:
+            httpGet:
+              path: /minio/health/live
+              port: 9000
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 20
+            failureThreshold: 10
+
+          readinessProbe:
+            httpGet:
+              path: /minio/health/live
+              port: 9000
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 20
+            failureThreshold: 10
+
+  volumeClaimTemplates:
+    - metadata:
+        name: minio
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi

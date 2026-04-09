@@ -18,12 +18,10 @@ spec:
           ports:
             - containerPort: 3332
 
-          # Load ConfigMap env variables
           envFrom:
             - configMapRef:
                 name: identity-config
 
-          # Add VAULT_TOKEN from Secret
           env:
             - name: VAULT_TOKEN
               valueFrom:

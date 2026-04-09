@@ -3,7 +3,7 @@ kind: Service
 metadata:
   name: service-kafka
 spec:
-  type: ClusterIP
+  clusterIP: None
   selector:
     app: kafka
   ports:

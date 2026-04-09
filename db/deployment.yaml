@@ -1,53 +1,60 @@
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: postgres
 spec:
+  serviceName: db
   replicas: 1
   selector:
     matchLabels:
       app: postgres
+
   template:
     metadata:
       labels:
         app: postgres
     spec:
       containers:
-      - name: postgres
-        image: postgres:latest
-        ports:
-        - containerPort: 5432
+        - name: postgres
+          image: postgres:latest
+          ports:
+            - containerPort: 5432
 
-        readinessProbe:
-          exec:
-            command:
-              - pg_isready
-              - -U
-              - postgres
-          initialDelaySeconds: 10
-          periodSeconds: 5
-          timeoutSeconds: 5         
-          failureThreshold: 3       
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - postgres
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 3
 
-        livenessProbe:
-          exec:
-            command:
-              - pg_isready
-              - -U
-              - postgres
-          initialDelaySeconds: 30
-          periodSeconds: 10
-          timeoutSeconds: 5
-          failureThreshold: 3  
+          livenessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - postgres
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
 
-        envFrom:
-          - secretRef:
-              name: postgres-secret
+          envFrom:
+            - secretRef:
+                name: postgres-secret
 
-        volumeMounts:
-        - name: vol
-          mountPath: /var/lib/postgresql
-      volumes:
-      - name: vol
-        persistentVolumeClaim:
-          claimName: pvc
+          volumeMounts:
+            - name: postgres
+              mountPath: /var/lib/postgresql
+
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi

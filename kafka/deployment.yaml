@@ -1,12 +1,14 @@
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: kafka
 spec:
+  serviceName: service-kafka
   replicas: 1
   selector:
     matchLabels:
       app: kafka
+
   template:
     metadata:
       labels:
@@ -14,6 +16,7 @@ spec:
     spec:
       securityContext:
         fsGroup: 1000
+
       initContainers:
         - name: wait-for-zookeeper
           image: busybox:1.35
@@ -27,35 +30,42 @@ spec:
                 sleep 2
               done
               echo "Zookeeper is up"
+
       containers:
         - name: kafka
           image: confluentinc/cp-kafka:6.2.0
           ports:
             - containerPort: 9092
+
           envFrom:
             - configMapRef:
                 name: kafka-config
+
           volumeMounts:
-            - name: kafka-data
+            - name: kafka
               mountPath: /var/lib/kafka/data
 
           readinessProbe:
-              tcpSocket:
-                port: 9092
-              initialDelaySeconds: 60
-              periodSeconds: 10
-              timeoutSeconds: 5
-              failureThreshold: 3
-          livenessProbe:
-              tcpSocket:
-                port: 9092
-              initialDelaySeconds: 120
-              periodSeconds: 10
-              timeoutSeconds: 5
-              failureThreshold: 3
- 
-            
-      volumes:
-        - name: kafka-data
-          emptyDir: {}
+            tcpSocket:
+              port: 9092
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
 
+          livenessProbe:
+            tcpSocket:
+              port: 9092
+            initialDelaySeconds: 120
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+  volumeClaimTemplates:
+    - metadata:
+        name: kafka
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi
